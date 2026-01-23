@@ -68,6 +68,17 @@ CREATE TABLE IF NOT EXISTS known_devices (
 )
 """)
 
+# Asset inventory table
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS assets (
+    ip_address TEXT,
+    port INTEGER,
+    protocol TEXT,
+    first_seen TEXT,
+    PRIMARY KEY (ip_address, port, protocol)
+)
+""")
+
 
 conn.commit()
 conn.close()
