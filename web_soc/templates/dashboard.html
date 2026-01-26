@@ -1,59 +1,151 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Open-NIDS SOC</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/soc.css') }}">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta charset="UTF-8">
+    <title>Open-NIDS | SOC Dashboard</title>
+
+    <!-- SOC CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/soc.css') }}">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+
 <div class="container">
 
-  <div class="header">
-    <h1>Open-NIDS Security Operations Center</h1>
-    <div>Admin</div>
-  </div>
-
-  <!-- Metrics -->
-  <div class="grid">
-    <div class="card"><h3>Total Alerts</h3><div class="big">{{ total_alerts }}</div></div>
-    <div class="card"><h3>Critical Alerts</h3><div class="big">{{ critical }}</div></div>
-    <div class="card"><h3>Top Attackers</h3><div class="big">{{ top_attackers|length }}</div></div>
-    <div class="card"><h3>Attack Types</h3><div class="big">{{ attack_types|length }}</div></div>
-  </div>
-
-  <!-- Charts -->
-  <div class="charts">
-    <div class="card">
-      <h3>Top Attacking IPs</h3>
-      <canvas id="attackers"></canvas>
+    <!-- HEADER -->
+    <div class="header">
+        <h1>Open-NIDS Security Operations Center</h1>
+        <div>
+            {{ role|capitalize }}
+            &nbsp;|&nbsp;
+            <a href="{{ url_for('logout') }}" style="color:#38bdf8;text-decoration:none;">Logout</a>
+        </div>
     </div>
-    <div class="card">
-      <h3>Attack Types</h3>
-      <canvas id="types"></canvas>
+
+    <!-- METRICS -->
+    <div class="grid">
+        <div class="card">
+            <h3>Total Alerts</h3>
+            <div class="big">{{ total_alerts }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Critical Alerts</h3>
+            <div class="big" style="color:#ef4444;">{{ critical }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Active Attackers</h3>
+            <div class="big">{{ top_attackers|length }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Attack Types</h3>
+            <div class="big">{{ attack_types|length }}</div>
+        </div>
     </div>
-  </div>
+
+    <!-- CHARTS -->
+    <div class="charts">
+        <div class="card">
+            <h3>Top Attacking IPs</h3>
+            <canvas id="attackersChart"></canvas>
+        </div>
+
+        <div class="card">
+            <h3>Attack Type Distribution</h3>
+            <canvas id="typesChart"></canvas>
+        </div>
+    </div>
+
+    <!-- LIVE THREAT FEED -->
+    <div class="card" style="margin-top:20px;">
+        <h3>Live Threat Feed</h3>
+
+        <div style="max-height:300px;overflow-y:auto;margin-top:10px;">
+            {% for a in alerts %}
+            <div style="padding:10px;border-bottom:1px solid #1e293b;">
+                <b style="
+                    color:
+                    {% if a.severity == 'Critical' %}#ef4444
+                    {% elif a.severity == 'High' %}#f97316
+                    {% elif a.severity == 'Medium' %}#facc15
+                    {% else %}#38bdf8
+                    {% endif %}
+                ">
+                    {{ a.severity }}
+                </b>
+                — {{ a.alert_type }} from <b>{{ a.src_ip }}</b>
+                <span style="float:right;color:#94a3b8;">{{ a.timestamp }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- SECURITY INSIGHTS -->
+    <div class="card" style="margin-top:20px;">
+        <h3>Security Insights & Recommendations</h3>
+
+        {% for i in insights %}
+        <div style="
+            margin-top:12px;
+            padding:14px;
+            background:#0f172a;
+            border-left:4px solid #38bdf8;
+            border-radius:8px;
+        ">
+            <b>{{ i.title }}</b><br>
+            <span style="color:#cbd5f5;">{{ i.message }}</span><br>
+            <span style="color:#94a3b8;">
+                <i>Recommendation:</i> {{ i.recommendation }}
+            </span>
+        </div>
+        {% endfor %}
+    </div>
 
 </div>
 
+<!-- CHART DATA -->
 <script>
-const attackers = {{ top_attackers | tojson }};
-const types = {{ attack_types | tojson }};
+    const attackers = {{ top_attackers | tojson }};
+    const attackTypes = {{ attack_types | tojson }};
 
-new Chart(document.getElementById("attackers"), {
-  type: 'bar',
-  data: {
-    labels: attackers.map(x=>x[0]),
-    datasets:[{data: attackers.map(x=>x[1])}]
-  }
-});
+    // Top Attackers Bar Chart
+    new Chart(document.getElementById("attackersChart"), {
+        type: "bar",
+        data: {
+            labels: attackers.map(a => a[0]),
+            datasets: [{
+                label: "Alerts",
+                data: attackers.map(a => a[1]),
+                backgroundColor: "#38bdf8"
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } }
+        }
+    });
 
-new Chart(document.getElementById("types"), {
-  type: 'doughnut',
-  data: {
-    labels: types.map(x=>x[0]),
-    datasets:[{data: types.map(x=>x[1])}]
-  }
-});
+    // Attack Types Doughnut Chart
+    new Chart(document.getElementById("typesChart"), {
+        type: "doughnut",
+        data: {
+            labels: attackTypes.map(t => t[0]),
+            datasets: [{
+                data: attackTypes.map(t => t[1]),
+                backgroundColor: [
+                    "#ef4444",
+                    "#f97316",
+                    "#facc15",
+                    "#38bdf8",
+                    "#22c55e"
+                ]
+            }]
+        }
+    });
 </script>
+
 </body>
 </html>
