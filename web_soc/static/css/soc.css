@@ -1,0 +1,20 @@
+body {
+  background:#0b1220;
+  color:#e5e7eb;
+  font-family: Inter, Roboto, sans-serif;
+  margin:0;
+}
+.container { padding:24px; }
+.header { display:flex; justify-content:space-between; align-items:center; }
+.header h1 { margin:0; color:#38bdf8; }
+
+.grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-top:20px; }
+.card {
+  background:#121a2f;
+  border-radius:14px;
+  padding:18px;
+}
+.card h3 { margin:0; font-size:14px; color:#94a3b8; }
+.card .big { font-size:28px; color:#38bdf8; font-weight:700; }
+
+.charts { display:grid; grid-template-columns: 2fr 1fr; gap:16px; margin-top:20px; }

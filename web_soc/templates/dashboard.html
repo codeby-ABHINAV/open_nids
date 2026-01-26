@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Open-NIDS SOC</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/soc.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Open-NIDS Security Operations Center</h1>
+    <div>Admin</div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="grid">
+    <div class="card"><h3>Total Alerts</h3><div class="big">{{ total_alerts }}</div></div>
+    <div class="card"><h3>Critical Alerts</h3><div class="big">{{ critical }}</div></div>
+    <div class="card"><h3>Top Attackers</h3><div class="big">{{ top_attackers|length }}</div></div>
+    <div class="card"><h3>Attack Types</h3><div class="big">{{ attack_types|length }}</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts">
+    <div class="card">
+      <h3>Top Attacking IPs</h3>
+      <canvas id="attackers"></canvas>
+    </div>
+    <div class="card">
+      <h3>Attack Types</h3>
+      <canvas id="types"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const attackers = {{ top_attackers | tojson }};
+const types = {{ attack_types | tojson }};
+
+new Chart(document.getElementById("attackers"), {
+  type: 'bar',
+  data: {
+    labels: attackers.map(x=>x[0]),
+    datasets:[{data: attackers.map(x=>x[1])}]
+  }
+});
+
+new Chart(document.getElementById("types"), {
+  type: 'doughnut',
+  data: {
+    labels: types.map(x=>x[0]),
+    datasets:[{data: types.map(x=>x[1])}]
+  }
+});
+</script>
+</body>
+</html>
