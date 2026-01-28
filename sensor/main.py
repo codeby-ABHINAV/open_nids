@@ -1,6 +1,7 @@
 # sensor/main.py
 
-from scapy.layers.inet import ICMP, IP
+from scapy.layers.inet import IP, ICMP
+from scapy.layers.l2 import ARP
 
 from sensor.sniffer import start_sniff
 from sensor.parser import parse_packet
@@ -17,17 +18,20 @@ from alerts.alert_manager import raise_alert
 
 
 def handle_packet(packet):
-    # ================= DEBUG (TEMPORARY) =================
-    # This proves packets are reaching Python
-    print(packet.summary())
 
     # ==================================================
-    # 🔥 ICMP HANDLING
+    # 🚫 IGNORE ARP NOISE
+    # ==================================================
+    if packet.haslayer(ARP):
+        return
+
+    # ==================================================
+    # 🔥 ICMP HANDLING (PING SWEEP)
     # ==================================================
     if packet.haslayer(ICMP) and packet.haslayer(IP):
         icmp_type = packet[ICMP].type
 
-        # Echo Request (Ping)
+        # ICMP Echo Request
         if icmp_type == 8:
             src_ip = packet[IP].src
             dst_ip = packet[IP].dst
@@ -41,25 +45,25 @@ def handle_packet(packet):
                 )
 
     # ==================================================
-    # 🔒 NORMAL IDS PIPELINE
+    # 🔒 PARSE PACKET (CORE PIPELINE)
     # ==================================================
     parsed = parse_packet(packet)
     if not parsed:
         return
 
-    # Log connection
+    # ==================================================
+    # 🧾 LOGGING & ASSET TRACKING
+    # ==================================================
     log_connection(parsed)
-
-    # Update asset inventory
     update_asset(parsed)
 
     src_ip = parsed.get("src_ip")
     dst_port = parsed.get("dst_port")
     protocol = parsed.get("protocol_name")
-    tcp_flags = parsed.get("tcp_flags")  # From parser
+    tcp_flags = parsed.get("tcp_flags")
 
     # ==================================================
-    # 🆕 New Device Detection
+    # 🆕 NEW DEVICE DETECTION
     # ==================================================
     if src_ip and detect_new_device(src_ip):
         raise_alert(
@@ -70,30 +74,30 @@ def handle_packet(packet):
         )
 
     # ==================================================
-    # 🚨 TCP ATTACK DETECTIONS
+    # 🚨 TCP-BASED ATTACK DETECTIONS
     # ==================================================
-    if protocol == "TCP":
+    if protocol == "TCP" and dst_port:
 
-        # SYN Flood Detection
+        # 🔥 TCP SYN Flood Detection
         if tcp_flags == "S":
             if detect_syn_flood(src_ip):
                 raise_alert(
                     "TCP SYN Flood Detected",
                     src_ip,
-                    "Excessive SYN packets indicating possible DoS attack",
+                    "Excessive SYN packets detected",
                     severity="High"
                 )
 
-        # Port Scan Detection
-        if dst_port and detect_port_scan(src_ip, dst_port):
+        # 🔥 Port Scan Detection
+        if detect_port_scan(src_ip, dst_port):
             raise_alert(
                 "Port Scan Detected",
                 src_ip,
-                "Multiple ports scanned",
+                "Multiple ports probed from same source",
                 severity="High"
             )
 
-        # SSH Brute Force Detection
+        # 🔥 SSH Brute Force Detection
         if dst_port == 22 and detect_ssh_bruteforce(src_ip):
             raise_alert(
                 "SSH Brute Force Detected",

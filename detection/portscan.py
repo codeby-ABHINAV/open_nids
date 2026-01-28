@@ -1,29 +1,36 @@
 # detection/portscan.py
+
 import time
 from collections import defaultdict
 
-# Store ports scanned by each IP
-scan_tracker = defaultdict(list)
+# Track scanned ports per source IP
+scan_tracker = defaultdict(dict)
 
-PORT_THRESHOLD = 10
-TIME_WINDOW = 60  # seconds
+PORT_THRESHOLD = 3        # 🔥 LOWERED for lab testing
+TIME_WINDOW = 30          # seconds
+COOLDOWN = 60             # prevent alert spam
+
 
 def detect_port_scan(src_ip, dst_port):
-    current_time = time.time()
+    now = time.time()
 
-    # Add current port with timestamp
-    scan_tracker[src_ip].append((dst_port, current_time))
+    # Initialize structure
+    if "ports" not in scan_tracker[src_ip]:
+        scan_tracker[src_ip] = {
+            "ports": set(),
+            "last_alert": 0
+        }
 
-    # Keep only recent entries
-    scan_tracker[src_ip] = [
-        (port, t) for port, t in scan_tracker[src_ip]
-        if current_time - t <= TIME_WINDOW
-    ]
+    # Record port
+    scan_tracker[src_ip]["ports"].add(dst_port)
 
-    # Unique ports count
-    unique_ports = set(port for port, _ in scan_tracker[src_ip])
+    # Check threshold
+    if len(scan_tracker[src_ip]["ports"]) >= PORT_THRESHOLD:
 
-    if len(unique_ports) >= PORT_THRESHOLD:
-        return True
+        # Cooldown check
+        if now - scan_tracker[src_ip]["last_alert"] >= COOLDOWN:
+            scan_tracker[src_ip]["last_alert"] = now
+            scan_tracker[src_ip]["ports"].clear()  # reset after alert
+            return True
 
     return False
