@@ -11,20 +11,23 @@ from detection.portscan import detect_port_scan
 from detection.ssh_bruteforce import detect_ssh_bruteforce
 from detection.new_device import detect_new_device
 from detection.icmp_ping_sweep import detect_ping_sweep
-from detection.syn_flood import detect_syn_flood   # 🔥 NEW
+from detection.syn_flood import detect_syn_flood
 
 from alerts.alert_manager import raise_alert
 
 
 def handle_packet(packet):
+    # ================= DEBUG (TEMPORARY) =================
+    # This proves packets are reaching Python
+    print(packet.summary())
 
     # ==================================================
-    # 🔥 ICMP HANDLING (DIRECT, RELIABLE)
+    # 🔥 ICMP HANDLING
     # ==================================================
     if packet.haslayer(ICMP) and packet.haslayer(IP):
         icmp_type = packet[ICMP].type
 
-        # Echo Request only (ping)
+        # Echo Request (Ping)
         if icmp_type == 8:
             src_ip = packet[IP].src
             dst_ip = packet[IP].dst
@@ -37,28 +40,27 @@ def handle_packet(packet):
                     severity="Medium"
                 )
 
-        # IMPORTANT: Do NOT return here
-        # Allow TCP/UDP processing also
-
     # ==================================================
-    # 🔒 NORMAL IDS PIPELINE (TCP / UDP)
+    # 🔒 NORMAL IDS PIPELINE
     # ==================================================
     parsed = parse_packet(packet)
     if not parsed:
         return
 
-    # A1: Connection logging
+    # Log connection
     log_connection(parsed)
 
-    # C1: Asset inventory
+    # Update asset inventory
     update_asset(parsed)
 
     src_ip = parsed.get("src_ip")
     dst_port = parsed.get("dst_port")
     protocol = parsed.get("protocol_name")
-    tcp_flags = parsed.get("tcp_flags")   # 🔥 NEW
+    tcp_flags = parsed.get("tcp_flags")  # From parser
 
-    # A3: New device detection
+    # ==================================================
+    # 🆕 New Device Detection
+    # ==================================================
     if src_ip and detect_new_device(src_ip):
         raise_alert(
             "New Device Detected",
@@ -72,8 +74,8 @@ def handle_packet(packet):
     # ==================================================
     if protocol == "TCP":
 
-        # B2: TCP SYN Flood Detection (DoS)
-        if tcp_flags == "S":   # SYN packet
+        # SYN Flood Detection
+        if tcp_flags == "S":
             if detect_syn_flood(src_ip):
                 raise_alert(
                     "TCP SYN Flood Detected",

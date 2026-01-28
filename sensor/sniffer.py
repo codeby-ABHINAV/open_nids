@@ -1,11 +1,8 @@
-# sensor/sniffer.py
 from scapy.all import sniff
-
-INTERFACE = "eth0"  
 
 def start_sniff(packet_handler):
     sniff(
-        iface=INTERFACE,
+        iface="eth1",      # LAN side only
         prn=packet_handler,
         store=False
     )
