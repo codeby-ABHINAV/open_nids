@@ -14,7 +14,7 @@ def parse_packet(packet):
         "dst_port": None,
         "protocol_name": None,
         "icmp_type": None,
-        "tcp_flags": None   # 🔥 NEW
+        "tcp_flags": None   
     }
 
     # TCP

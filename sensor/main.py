@@ -20,13 +20,13 @@ from alerts.alert_manager import raise_alert
 def handle_packet(packet):
 
     # ==================================================
-    # 🚫 IGNORE ARP NOISE
+    #  IGNORE ARP NOISE
     # ==================================================
     if packet.haslayer(ARP):
         return
 
     # ==================================================
-    # 🔥 ICMP HANDLING (PING SWEEP)
+    #  ICMP HANDLING (PING SWEEP)
     # ==================================================
     if packet.haslayer(ICMP) and packet.haslayer(IP):
         icmp_type = packet[ICMP].type
@@ -45,14 +45,14 @@ def handle_packet(packet):
                 )
 
     # ==================================================
-    # 🔒 PARSE PACKET (CORE PIPELINE)
+    #  PARSE PACKET (CORE PIPELINE)
     # ==================================================
     parsed = parse_packet(packet)
     if not parsed:
         return
 
     # ==================================================
-    # 🧾 LOGGING & ASSET TRACKING
+    #  LOGGING & ASSET TRACKING
     # ==================================================
     log_connection(parsed)
     update_asset(parsed)
@@ -63,7 +63,7 @@ def handle_packet(packet):
     tcp_flags = parsed.get("tcp_flags")
 
     # ==================================================
-    # 🆕 NEW DEVICE DETECTION
+    #  NEW DEVICE DETECTION
     # ==================================================
     if src_ip and detect_new_device(src_ip):
         raise_alert(
@@ -74,11 +74,11 @@ def handle_packet(packet):
         )
 
     # ==================================================
-    # 🚨 TCP-BASED ATTACK DETECTIONS
+    #  TCP-BASED ATTACK DETECTIONS
     # ==================================================
     if protocol == "TCP" and dst_port:
 
-        # 🔥 TCP SYN Flood Detection
+        #  TCP SYN Flood Detection
         if tcp_flags == "S":
             if detect_syn_flood(src_ip):
                 raise_alert(
@@ -88,7 +88,7 @@ def handle_packet(packet):
                     severity="High"
                 )
 
-        # 🔥 Port Scan Detection
+        #  Port Scan Detection
         if detect_port_scan(src_ip, dst_port):
             raise_alert(
                 "Port Scan Detected",
@@ -97,7 +97,7 @@ def handle_packet(packet):
                 severity="High"
             )
 
-        # 🔥 SSH Brute Force Detection
+        #  SSH Brute Force Detection
         if dst_port == 22 and detect_ssh_bruteforce(src_ip):
             raise_alert(
                 "SSH Brute Force Detected",
